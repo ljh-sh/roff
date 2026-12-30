@@ -146,6 +146,8 @@ roff bench --count 100    # 处理前 100 个文件
 roff bench --all          # 处理所有 manpath 文件
 ```
 
+`Files processed` 只统计解析出非空 `.TH` 或 `.Dt` 标题的页面。可读取但没有此类标题的文件计入 `Unrecognized`，读取失败的文件计入 `Files failed`。此检查不代表完整的语法验证。
+
 ## 库使用
 
 ```rust

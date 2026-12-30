@@ -198,11 +198,12 @@ Found 2847 man files, processing 100...
   Progress: 100/100
 
 === Benchmark Results ===
-Files processed: 100
-Files failed: 0
-Total time: 1234 ms (1.23 s)
-Avg time/file: 12.34 ms
-Files/second: 81.04
+Files processed: 98
+Unrecognized:    2
+Files failed:    0
+Total time:      1234 ms (1.23 s)
+Avg time/file:   12.59 ms
+Files/second:    79.42
 ```
 
-`bench` parses each file to JSON and then to Markdown, reporting throughput and the first few errors.
+`bench` parses each readable file once. A nonempty title from `.TH` or `.Dt` identifies a page for Markdown conversion; this does not validate the rest of the document. Other readable inputs count as `Unrecognized`. `Files failed` counts read errors, with the first few shown below the summary. Throughput uses the processed pages and the elapsed time for the whole run. No rates are printed if none were recognized.

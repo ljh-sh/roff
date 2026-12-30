@@ -259,3 +259,47 @@ fn view_outline_head_zero_is_titles_only() {
     assert!(out.contains("## Outline"));
     assert!(out.contains("### OPTIONS"));
 }
+
+// Exercise the real bench command without relying on the host's manual pages.
+#[cfg(unix)]
+#[test]
+fn bench_distinguishes_unrecognized_pages_from_read_errors() {
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+    use std::process::{self, Command};
+
+    let root = std::env::temp_dir().join(format!("roff-bench-{}", process::id()));
+    fs::create_dir(&root).unwrap();
+    let manpath = root.join("manpath");
+    fs::write(&manpath, "#!/bin/sh\npwd\n").unwrap();
+    fs::set_permissions(&manpath, fs::Permissions::from_mode(0o700)).unwrap();
+    let pages = root.join("man1");
+    fs::create_dir(&pages).unwrap();
+    fs::write(pages.join("a.1"), "not a man page\n").unwrap();
+    fs::write(pages.join("b.1"), ".TH TEST 1\n.SH NAME\ntest\n").unwrap();
+    fs::write(pages.join("c.1"), SAMPLE).unwrap();
+    // Reading a directory as a file fails even when running as root.
+    fs::create_dir(pages.join("d.1")).unwrap();
+
+    let bench = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_roff"))
+            .env("PATH", &root)
+            .current_dir(&root)
+            .arg("bench")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        String::from_utf8(output.stderr).unwrap()
+    };
+    let all = bench(&["--all"]);
+    let first = bench(&["--count", "1"]);
+    fs::remove_dir_all(&root).unwrap();
+
+    assert!(all.contains("Files processed: 2"), "{all}");
+    assert!(all.contains("Unrecognized:    1"), "{all}");
+    assert!(all.contains("Files failed:    1"), "{all}");
+    assert!(first.contains("Files processed: 0"), "{first}");
+    assert!(first.contains("Unrecognized:    1"), "{first}");
+    assert!(!first.contains("Files/second:"));
+}

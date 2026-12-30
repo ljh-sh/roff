@@ -161,6 +161,8 @@ roff bench --count 100    # process first 100 files
 roff bench --all          # process all manpath files
 ```
 
+`Files processed` counts pages with a nonempty `.TH` or `.Dt` title. Readable inputs without one are `Unrecognized`; `Files failed` counts read errors. This is a header check, not full syntax validation.
+
 ## Library usage
 
 ```rust
