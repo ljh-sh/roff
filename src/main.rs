@@ -219,6 +219,7 @@ fn cmd_bench(all: bool, count: usize) {
     eprintln!("Found {} man files, processing {}...", total, limit);
 
     let mut success = 0usize;
+    let mut unrecognized = 0usize;
     let mut failed = 0usize;
     let mut errors = Vec::new();
 
@@ -227,9 +228,14 @@ fn cmd_bench(all: bool, count: usize) {
     for (i, file) in files.iter().take(limit).enumerate() {
         match roff::read_to_string_lossy(file) {
             Ok(content) => {
-                let _ = roff::parse_to_json(&content);
-                let _ = roff::to_markdown(&roff::parse_to_json(&content));
-                success += 1;
+                let page = roff::parse_to_json(&content);
+                // Only a .TH or .Dt header sets a document title.
+                if page["title"].as_str().is_some_and(|s| !s.trim().is_empty()) {
+                    let _ = roff::to_markdown(&page);
+                    success += 1;
+                } else {
+                    unrecognized += 1;
+                }
             }
             Err(e) => {
                 failed += 1;
@@ -248,6 +254,7 @@ fn cmd_bench(all: bool, count: usize) {
     eprintln!();
     eprintln!("=== Benchmark Results ===");
     eprintln!("Files processed: {}", success);
+    eprintln!("Unrecognized:    {}", unrecognized);
     eprintln!("Files failed:    {}", failed);
     eprintln!("Total time:      {} ms ({:.2} s)", ms, secs);
     if success > 0 && secs > 0.0 {
